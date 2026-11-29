@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://isaiasgabrieldev.github.io/sitemap.xml
