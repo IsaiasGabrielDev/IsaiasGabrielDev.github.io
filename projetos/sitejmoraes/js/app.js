@@ -98,12 +98,32 @@
   const LAND = [...COAST, [-30.0, -62], [-15, -62], [-15, -39.2]]; // fecha o continente a oeste e ao norte
   const UNITS = [[-23.50, -46.63], [-23.96, -46.33], [-26.91, -48.66], [-23.007, -47.134], [-19.62, -44.05]]; // SP, Santos, Itajaí, Viracopos, Pedro Leopoldo (MG)
   // rotas: início, ponto de controle (curva), fim, velocidade, tipo (0 mar, 1 ar).
-  // A carga chega pelos portos e pelo aeroporto, não aos escritórios: sem ligações por terra até São Paulo.
+  // Onde a carga entra: portos de Santos e Itajaí (mar) e, pelo ar, Viracopos, Guarulhos e a Alfândega de Belo Horizonte
+  // (Aeroporto de Confins, vizinho à filial de Pedro Leopoldo). Guarulhos não tem rótulo: o escritório lá está em avaliação.
+  const GRU = [-23.435, -46.473], CNF = [-19.624, -43.972];
   const ROUTES = [
     [[-26.6, -32.0], [-25.0, -42.0], UNITS[1], 0.07, 0],   // vêm do horizonte (borda direita, esmaecida)
-    [[-28.9, -39.0], [-28.4, -46.4], UNITS[2], 0.07, 0],
+    [[-26.4, -38.5], [-26.9, -44.5], UNITS[2], 0.07, 0],   // pelo meio do mar, longe da borda de baixo (que esmaece)
     [[-20.6, -41.2], [-20.9, -45.6], UNITS[3], 0.13, 1],
+    [[-18.4, -40.0], [-21.2, -44.4], GRU, 0.11, 1],
+    [[-16.6, -39.6], [-17.4, -42.8], CNF, 0.12, 1],
   ];
+  // veículos vistos de cima, apontando para +x, sobre a cabeça de cada pulso (navio, avião)
+  const ICONS = [
+    // porta-contêiner: casco longo com proa afilada (+x), ponte de comando na popa e seis blocos de contêiner iguais
+    '<svg viewBox="-18 -5 36 10"><path d="M-16.5-3.4H8.5Q15.5-3.4 17.5 0Q15.5 3.4 8.5 3.4H-16.5Q-17.3 3.4-17.3 2.6V-2.6Q-17.3-3.4-16.5-3.4Z"/>' +
+      '<path class="c" d="M-10.6-2.4h2.8v4.8h-2.8zM-7.2-2.4h2.8v4.8h-2.8zM-3.8-2.4h2.8v4.8h-2.8zM-.4-2.4h2.8v4.8h-2.8zM3-2.4h2.8v4.8h-2.8zM6.4-2.4h2.8v4.8h-2.8z"/>' +
+      '<path class="b" d="M-15.8-2.6h3.6v5.2h-3.6z"/></svg>',
+    '<svg viewBox="-14 -14 28 28"><path d="M12 0c0-1-1-1.6-3-1.6H3L-4-11h-3l3.6 9.4H-9l-2.6-3.4h-2.2L-12 0l-1.8 5h2.2L-9 1.6h5.6L-7 11h3l7-9.4h6C11 1.6 12 1 12 0z"/></svg>',
+  ];
+  const vehicles = ROUTES.map(([, , , , kind]) => {
+    const el = document.createElement("span");
+    el.className = `map__vehicle map__vehicle--${["mar", "ar"][kind]}`;
+    el.innerHTML = ICONS[kind];
+    box?.append(el);
+    return el;
+  });
+  let routeGeo = [];
 
   const VS = `attribute vec2 pos; attribute float size; attribute vec4 col; attribute vec3 route; attribute float unit;
     uniform vec2 res; uniform float t, dpr, active; varying vec4 vcol;
@@ -176,8 +196,10 @@
     }
 
     // rotas (curva quadrática) com pulsos
+    routeGeo = [];
     for (const [a, c, b, speed, kind] of ROUTES) {
       const [ax, ay] = project(a), [cx, cy] = project(c), [bx, by] = project(b);
+      routeGeo.push({ ax, ay, cx, cy, bx, by, speed, W, H });
       const n = Math.round((Math.hypot(cx - ax, cy - ay) + Math.hypot(bx - cx, by - cy)) / 4);
       const [r, g, bl] = kind === 1 ? [0.91, 0.70, 0.42] : [0.85, 0.92, 1.0];
       for (let s = 0; s <= n; s++) {
@@ -209,6 +231,19 @@
     gl.clearColor(10 / 255, 42 / 255, 69 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); // --navy
     gl.uniform1f(u("t"), still ? 1.2 : t); gl.uniform1f(u("active"), active);
     gl.drawArrays(gl.POINTS, 0, count);
+    // veículos na cabeça do pulso (mesma conta do shader: q = fract(t·velocidade)), virados pela tangente da curva
+    const time = still ? 1.2 : t;
+    routeGeo.forEach(({ ax, ay, cx, cy, bx, by, speed, W, H }, i) => {
+      const q = (time * speed) % 1, p = 1 - q;
+      const x = p * p * ax + 2 * p * q * cx + q * q * bx, y = p * p * ay + 2 * p * q * cy + q * q * by;
+      const dx = 2 * p * (cx - ax) + 2 * q * (bx - cx), dy = 2 * p * (cy - ay) + 2 * q * (by - cy);
+      // some perto das bordas (como as rotas) e ao chegar, para reaparecer no início sem salto
+      const edge = Math.min(1, Math.max(0, (Math.min(x, y, W - x, H - y) - 20) / 70));
+      const ends = Math.min(1, q / 0.06, (1 - q) / 0.05);
+      const el = vehicles[i];
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${Math.atan2(dy, dx)}rad)`;
+      el.style.opacity = String(edge * ends);
+    });
   };
   const setActive = (i) => {
     active = i;

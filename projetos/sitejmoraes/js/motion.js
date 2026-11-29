@@ -344,6 +344,7 @@
     if (desktop && portal) {
       const figures = [...portal.querySelectorAll('.portal-scene')];
       const links = [...portal.querySelectorAll('[data-portal-scene]')];
+      const arrows = [...portal.querySelectorAll('.portal__nav .fx-arrow')];
       const choices = [...portal.querySelectorAll('.portal-choice')];
       portal.classList.add('portal--motion');
       choices.forEach(choice => { choice.open = true; });
@@ -412,16 +413,33 @@
         if (active >= 0) animations[active].progress(1).pause();
         active = index;
         figures.forEach((figure, i) => {
-          gsap.set(figure, { opacity: i === index ? 1 : 0 });
+          gsap.set(figure, { opacity: i === index ? 1 : 0, xPercent: 0, scale: 1 });
           figure.setAttribute('aria-hidden', i === index ? 'false' : 'true');
           figure.inert = i !== index;
           links[i].setAttribute('aria-pressed', String(i === index));
+        });
+        arrows.forEach(arrow => {
+          const target = index + Number(arrow.dataset.step);
+          arrow.disabled = target < 0 || target >= figures.length;
         });
         reset.delete(index);
         if (play) animations[index].restart();
         else animations[index].progress(1).pause();
       };
-      // Four quarters: short crossfade, then a stationary reading interval.
+      // Troca de cena como a troca de apps do iPhone: a atual sai pela esquerda, a próxima entra pela direita,
+      // com um vão de 6% entre elas e as duas encolhendo até 92% no meio do caminho. k: 0 → 1 (saindo → entrando).
+      const GAP = 106;
+      const slide = (from, to, k, dir = 1) => {
+        const dip = 1 - 0.08 * Math.sin(Math.PI * k);
+        gsap.set(figures[from], { opacity: k < 1 ? 1 : 0, xPercent: -dir * GAP * k, scale: dip });
+        gsap.set(figures[to], { opacity: 1, xPercent: dir * GAP * (1 - k), scale: dip });
+      };
+      const slideTo = (from, index) => {
+        const dir = index > from ? 1 : -1, state = { k: 0 };
+        gsap.to(state, { k: 1, duration: 0.6, ease: 'power3.inOut', overwrite: true,
+          onUpdate: () => slide(from, index, state.k, dir) });
+      };
+      // Four quarters: short slide, then a stationary reading interval.
       const blend = { progress: 0 };
       const preview = gsap.timeline({ defaults: { ease: 'none' },
         scrollTrigger: { id: 'portal-preview', trigger: portal, start: 'top top',
@@ -431,16 +449,16 @@
         const position = blend.progress * figures.length;
         const index = Math.min(figures.length - 1, Math.floor(position));
         show(index);
-        const fade = Math.min(1, (position - index) / 0.08);
+        const k = index === 0 ? 1 : Math.min(1, (position - index) / 0.16);
         figures.forEach((figure, i) => {
-          const opacity = i === index ? (index === 0 ? 1 : fade) : i === index - 1 ? 1 - fade : 0;
-          if (i !== index && opacity > 0 && reset.has(i)) {
+          const visible = i === index || (i === index - 1 && k < 1);
+          if (i !== index && visible && reset.has(i)) {
             animations[i].progress(1).pause();
             reset.delete(i);
           }
-          gsap.set(figure, { opacity });
-          if (i !== index && opacity === 0) resetHidden(i);
+          if (!visible) { gsap.set(figure, { opacity: 0, xPercent: 0, scale: 1 }); if (i !== index) resetHidden(i); }
         });
+        if (index > 0) slide(index - 1, index, k);
       };
       preview.to(blend, { progress: 1, duration: 1, onUpdate: render });
       show(0, false);
@@ -448,29 +466,60 @@
       const entrance = ScrollTrigger.create({ trigger: portal, start: 'top 85%',
         onEnter: () => { if (active === 0) { reset.delete(0); animations[0].restart(); } }
       });
-      const navigate = event => {
+      const go = index => {
         // Finish a pending scrub before applying the explicit local selection.
         preview.scrollTrigger.getTween()?.progress(1);
-        const index = Number(event.currentTarget.dataset.portalScene);
+        const from = active;
         show(index, true, true);
-        figures.forEach((figure, i) => { if (i !== active) resetHidden(i); });
-        // Leva a rolagem ao trecho da cena escolhida; sem isso o próximo scroll desfaz o clique.
+        // Leva a rolagem ao trecho da cena escolhida (depois do deslize dela); sem isso o próximo scroll desfaz o clique.
         const st = preview.scrollTrigger;
         if (st.isActive) {
-          scrollTo({ top: st.start + (st.end - st.start) * (index + 0.1) / figures.length, behavior: 'instant' });
+          scrollTo({ top: st.start + (st.end - st.start) * (index + 0.2) / figures.length, behavior: 'instant' });
           ScrollTrigger.update();
           st.getTween()?.progress(1);
         }
+        figures.forEach((figure, i) => { if (i !== active && i !== from) resetHidden(i); });
+        if (from >= 0 && from !== index) slideTo(from, index);
       };
+      const navigate = event => go(Number(event.currentTarget.dataset.portalScene));
+      const step = event => go(Math.min(figures.length - 1, Math.max(0, active + Number(event.currentTarget.dataset.step))));
       links.forEach(link => link.addEventListener('click', navigate));
+      arrows.forEach(arrow => arrow.addEventListener('click', step));
+
+      // Notebook 3D (laptop3d.js lê estas variáveis): chegada presa ao scroll até o pin começar (o: 1 → 0;
+      // a tampa abre na segunda metade), giro base -20° → -10°, flutuação ligada com 35% da seção visível.
+      const scenes = portal.querySelector('.portal__scenes');
+      const arrival = { o: 1 };
+      const renderArrival = () => {
+        const o = arrival.o;
+        scenes.style.setProperty('--pt-o', o);
+        scenes.style.setProperty('--pt-r', o < 0.5 ? 2 * o * o : 1 - Math.pow(-2 * o + 2, 2) / 2);
+        scenes.style.setProperty('--pt-s', Math.sin(Math.PI * o));
+      };
+      const arrivalTween = gsap.to(arrival, { o: 0, ease: 'none', onUpdate: renderArrival,
+        scrollTrigger: { trigger: portal, start: 'top bottom', end: 'top top', scrub: 1 } });
+      renderArrival();
+      const yaw = gsap.fromTo(scenes, { '--pt-ry': -20 }, { '--pt-ry': -10, ease: 'power1.inOut',
+        scrollTrigger: { trigger: portal, start: 'top bottom', end: 'top top', scrub: 0.5 } });
+      const liveObserver = new IntersectionObserver(([entry]) => {
+        if (entry.intersectionRatio >= 0.35) portal.classList.add('portal--live');
+        else if (entry.intersectionRatio === 0) portal.classList.remove('portal--live');
+      }, { threshold: [0, 0.35] });
+      liveObserver.observe(portal);
+      const stopArrival = () => {
+        liveObserver.disconnect(); arrivalTween.scrollTrigger?.kill(); arrivalTween.kill(); yaw.scrollTrigger?.kill(); yaw.kill();
+        portal.classList.remove('portal--live');
+        ['--pt-o', '--pt-r', '--pt-s', '--pt-ry'].forEach(name => scenes.style.removeProperty(name));
+      };
       restorePortal = () => {
+        stopArrival();
         entrance.kill();
         preview.scrollTrigger?.kill();
         preview.kill();
         animations.forEach(animation => animation.kill());
         gsap.set(portal.querySelectorAll('.tl-node, .tl-line, .report-check i, .sheet-fill, .ge-node, .ge-edge-path, .donut-reveal, .bar-stack'),
           { clearProps: 'transform,transformOrigin,opacity,strokeDasharray,strokeDashoffset' });
-        gsap.set(figures, { clearProps: 'opacity' });
+        gsap.set(figures, { clearProps: 'opacity,transform' });
         // CSSPlugin can recreate an SVG origin while clearing transforms.
         svgState.forEach(({ element, transform, origin }) => {
           element.style.removeProperty('transform-origin');
@@ -484,6 +533,7 @@
         choices.forEach(choice => { choice.open = false; });
         figures.forEach(figure => { figure.removeAttribute('aria-hidden'); figure.inert = false; });
         links.forEach(link => { link.removeAttribute('aria-pressed'); link.removeEventListener('click', navigate); });
+        arrows.forEach(arrow => { arrow.disabled = false; arrow.removeEventListener('click', step); });
       };
     }
 
@@ -521,7 +571,8 @@
           testimonials.classList.remove('testimonials--sailing');
         };
         const crossing = gsap.to(position, { progress: 1, paused: true,
-          duration: desktop ? 2.5 : 1.8, ease: 'power2.inOut', onUpdate: render, onComplete: finish });
+          // devagar o bastante para perceber a travessia (os depoimentos aparecem atrás da proa)
+          duration: desktop ? 3.6 : 2.5, ease: 'power2.inOut', onUpdate: render, onComplete: finish });
         ScrollTrigger.create({ id: 'depoimentos-barco', trigger: testimonials,
           start: 'top 70%', once: true, animation: crossing,
           onRefresh: () => { measure(); if (!boatDone) render(); },
@@ -553,11 +604,83 @@
       };
     }
 
+    // WhatsApp: o celular repete o movimento de prichard.hu (fórmula no landing.css).
+    // Flutuação liga com 35% visível e zera quando sai da tela; o giro base acompanha o scroll.
+    let waObserver;
+    const wa = document.querySelector('#whatsapp');
+    if (wa) {
+      const phone = wa.querySelector('.phone');
+      waObserver = new IntersectionObserver(([entry]) => {
+        if (entry.intersectionRatio >= 0.35) wa.classList.add('wa--live');
+        else if (entry.intersectionRatio === 0) wa.classList.remove('wa--live');
+      }, { threshold: [0, 0.35] });
+      waObserver.observe(wa);
+      gsap.fromTo(phone, { '--ry': '-26deg', '--rx': '-8deg' }, { '--ry': '-12deg', '--rx': '-4deg', ease: 'power1.inOut',
+        scrollTrigger: { trigger: wa, start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
+      // chegada: a transição "atmenet" do original de trás para a frente (o: 1 → 0), presa ao scroll como lá
+      const arrival = { o: 1 };
+      const renderArrival = () => {
+        const o = arrival.o;
+        phone.style.setProperty('--wa-r', o < 0.5 ? 2 * o * o : 1 - Math.pow(-2 * o + 2, 2) / 2);
+        phone.style.setProperty('--wa-s', Math.sin(Math.PI * o));
+      };
+      gsap.to(arrival, { o: 0, ease: 'none', onUpdate: renderArrival,
+        scrollTrigger: { trigger: wa, start: 'top bottom', end: 'top 15%', scrub: 1 } });
+      renderArrival();
+      if (wa.getBoundingClientRect().bottom > 0) {
+        gsap.from(wa.querySelectorAll('.wa__copy > *'), { opacity: 0, y: 24, duration: 0.7, ease: 'power3.out', stagger: 0.12,
+          scrollTrigger: { trigger: wa, start: 'top 70%', once: true } });
+      }
+    }
+
+    // Só os fundos acompanham a chegada; pin, cenas e aparelhos mantêm suas timelines.
+    // Saúde → números → serviços ficam em corte reto, a pedido do usuário (sem degradê nem troca de cor).
+    const colorSections = [
+      ['#portal', '#ffffff', '#03253f'],
+      ['#whatsapp', '#03253f', '#021a2e'],
+      ['#unidades', '#021a2e', '#0a2a45'],
+      ['#acervo', '#0a2a45', '#ecf0f3'],
+      ['#depoimentos', '#ecf0f3', '#ffffff'],
+      ['footer.footer', '#ffffff', '#03253f']
+    ];
+    document.documentElement.classList.add('scroll-colors');
+    colorSections.forEach(([selector, from, to]) => {
+      const section = document.querySelector(selector);
+      if (!section) return;
+      const spacer = selector === '#portal' ? section.closest('.pin-spacer-portal-preview') : null;
+      const scrollTrigger = {
+        trigger: spacer || section,
+        start: selector === 'footer.footer'
+          ? () => Math.min(ScrollTrigger.maxScroll(window) - innerHeight * 0.6,
+            section.getBoundingClientRect().top + scrollY - innerHeight * 0.9)
+          : 'clamp(top 90%)',
+        end: 'clamp(top 30%)', scrub: 0.6
+      };
+      gsap.fromTo(spacer ? [section, spacer] : section, { '--now': from }, {
+        '--now': to, ease: 'none',
+        scrollTrigger: { ...scrollTrigger, id: `color-${section.id || 'footer'}` }
+      });
+      // O acervo é curto: a borda seguinte pode aparecer durante a troca dele.
+      const edge = selector === '#portal' ? ['#empresa', '--portal-now']
+        : selector === 'footer.footer' ? ['#contato', '--footer-now']
+        : selector === '#acervo' ? ['#depoimentos', '--fa'] : null;
+      if (edge) {
+        gsap.fromTo(edge[0], { [edge[1]]: from }, {
+          [edge[1]]: to, ease: 'none', scrollTrigger: { ...scrollTrigger }
+        });
+      }
+    });
+
     // libera a foto do hero (landing.css segura enquanto as portas não estão prontas)
     document.documentElement.classList.add("motion-ready");
 
     return () => {
+      document.documentElement.classList.remove('scroll-colors');
       heroObserver.disconnect();
+      waObserver?.disconnect();
+      wa?.classList.remove('wa--live');
+      wa?.querySelector('.phone').style.removeProperty('--wa-r');
+      wa?.querySelector('.phone').style.removeProperty('--wa-s');
       document.removeEventListener('visibilitychange', syncLoops);
       removeEventListener('scroll', stopHint);
       hero.removeEventListener('click', openDoors);
