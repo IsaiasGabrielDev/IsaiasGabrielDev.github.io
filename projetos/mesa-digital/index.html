@@ -77,8 +77,8 @@ main { flex: 1; min-height: 0; position: relative }
 .det { margin-top: 6px; display: grid; gap: 2px; font-size: 10px } .det span { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .selos { display: flex; justify-content: space-between; margin-top: 4px }
 .selo { color: #fff; font-size: 10px; padding: 1px 7px; border-radius: 9px }
-.maritima .aba { width: 190px; height: 40px; flex-direction: column; gap: 1px } .maritima .aba small { font-size: 9px; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.maritima { width: 210px }
+.fluxo .aba { width: 190px; height: 40px; flex-direction: column; gap: 1px } .fluxo .aba small { font-size: 9px; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.fluxo { width: 210px }
 .destaque { position: absolute; inset: -3px; border: 3px solid gold; border-radius: 7px; pointer-events: none }
 
 /* ---------- atalhos ---------- */
@@ -87,7 +87,7 @@ main { flex: 1; min-height: 0; position: relative }
 .atalho:hover { background: var(--hover); color: var(--texto) } .atalho span { font-size: 22px }
 
 /* ---------- marítima ---------- */
-.marit { display: flex; flex: 1; min-height: 0 }
+.fluxo { display: flex; flex: 1; min-height: 0 }
 .pagamentos { width: 260px; flex: none; background: var(--sup); border-left: 1px solid var(--borda); overflow: auto }
 .pagamentos h3 { background: var(--acento); color: #fff; font-size: 12px; padding: 12px; display: flex; justify-content: space-between }
 .pagamentos h4 { font-size: 10px; margin: 14px 10px 8px; display: inline-block; padding: 3px 8px; border-radius: 4px; background: var(--bg) }
@@ -128,7 +128,7 @@ tbody tr { cursor: pointer } tbody tr:hover { background: var(--hover) } tbody t
   <span class="marca">🗂️ Pasta Digital</span>
   <input class="busca" type="search" placeholder="Pesquisar processo, cliente ou responsável..." aria-label="Pesquisar processo, cliente ou responsável">
   <button aria-pressed="true" data-tela="mesa">🗂 Mesa</button>
-  <button aria-pressed="false" data-tela="maritimo">🚢 Marítimo</button>
+  <button aria-pressed="false" data-tela="fluxo">📋 Etapas</button>
   <button aria-pressed="false" data-tela="lista">📋 Lista</button>
   <button id="mais" aria-haspopup="true" aria-expanded="false">☰ Mais</button>
   <button class="sino" data-avisa="Caixa de Entrada com menções e transferências">🔔 3</button>
@@ -157,23 +157,23 @@ tbody tr { cursor: pointer } tbody tr:hover { background: var(--hover) } tbody t
     </div>
     <div class="rolagem"><div class="canvas" id="canvas-mesa"></div></div>
     <div class="atalhos">
-      <button class="atalho" data-avisa="Atalho pra programa da rede (abre o executável)"><span>🖥️</span>Siscomex</button>
+      <button class="atalho" data-avisa="Atalho pra programa da rede (abre o executável)"><span>🖥️</span>Sistema</button>
       <button class="atalho" data-avisa="Atalho pra programa da rede (abre o executável)"><span>🖥️</span>ERP</button>
       <button class="atalho" data-avisa="Adiciona um atalho pra qualquer programa"><span>➕</span>Atalho</button>
     </div>
   </section>
 
-  <!-- Mesa Marítima (MesaMaritimaView) -->
-  <section class="tela" id="maritimo" hidden>
+  <!-- Mesa de Etapas -->
+  <section class="tela" id="fluxo" hidden>
     <div class="barra">
-      <b style="font-size:13px">🚢 Mesa Marítima</b>
-      <button data-avisa="Sincroniza com o ibroker e o CE Mercante">🔄 Atualizar</button>
+      <b style="font-size:13px">📋 Mesa de Etapas</b>
+      <button data-avisa="Sincroniza com o ERP">🔄 Atualizar</button>
       <button id="ajustar" aria-pressed="true">🗗 Ajustar à tela</button>
-      <button data-avisa="Regras dinâmicas: cada evento do ibroker move a pasta de etapa">📜 Regras</button>
-      <span class="conta">📚 0 pilha(s) <i>|</i> 📄 <span id="qtd-marit"></span> pasta(s)</span>
+      <button data-avisa="Regras dinâmicas: cada evento do ERP move a pasta de etapa">📜 Regras</button>
+      <span class="conta">📚 0 pilha(s) <i>|</i> 📄 <span id="qtd-fluxo"></span> pasta(s)</span>
     </div>
-    <div class="marit">
-      <div class="rolagem"><div class="canvas" id="canvas-marit"></div></div>
+    <div class="fluxo">
+      <div class="rolagem"><div class="canvas" id="canvas-fluxo"></div></div>
       <aside class="pagamentos" id="pagamentos"></aside>
     </div>
   </section>
@@ -224,21 +224,21 @@ tbody tr { cursor: pointer } tbody tr:hover { background: var(--hover) } tbody t
 <script>
 // ======================= dados fictícios =======================
 // Cor por cliente: mesma ideia do PastaCardViewModel.CorHexPorCliente (pasta física colorida); cinza = sem cor definida.
-const CLIENTES = [['Importadora Exemplo', '#1E88E5'], ['Comercial Demo S.A.', '#43A047'], ['Distribuidora Modelo', '#757575'],
+const CLIENTES = [['Empresa Exemplo', '#1E88E5'], ['Comercial Demo S.A.', '#43A047'], ['Distribuidora Modelo', '#757575'],
   ['Laboratório Fictício', '#EC407A'], ['Hospitalar Alfa', '#F9A825'], ['Cliente Teste Ltda', '#757575']];
 const PESSOAS = ['Ana Souza', 'Bruno Lima', 'Carla Dias', 'Diego Reis'];
-const STATUS = [['Em andamento', '#0288D1'], ['Aguardando documento', '#F9A825'], ['Aguardando cliente', '#EF6C00'], ['Em registro', '#6A1B9A'], ['Registrada', '#2E7D32']];
+const STATUS = [['Em andamento', '#0288D1'], ['Aguardando documento', '#F9A825'], ['Aguardando cliente', '#EF6C00'], ['Em execução', '#6A1B9A'], ['Concluído', '#2E7D32']];
 const PRIORIDADE = [['Normal', '#546E7A'], ['Alta', '#EF6C00']];
-const DOCS = ['Invoice comercial', 'Packing list', 'Conhecimento de embarque (BL)', 'Extrato da DUIMP', 'Comprovante de numerário', 'Licença LPCO'];
+const DOCS = ['Contrato', 'Proposta comercial', 'Ordem de serviço', 'Nota fiscal', 'Comprovante de pagamento', 'Licença'];
 const rnd = (i, n) => (i * 7919 + 13) % n;
 const pastas = Array.from({ length: 16 }, (_, i) => {
   const [cliente, cor] = CLIENTES[i % CLIENTES.length];
-  return { id: 'p' + i, processo: `26-${1700 + i * 7}`, ref: `REF-${4100 + i * 13}`, duimp: `26BR${String(4810231 + i * 7919).padStart(10, '0')}`,
+  return { id: 'p' + i, processo: `26-${1700 + i * 7}`, ref: `REF-${4100 + i * 13}`, protocolo: `PRT-${String(4810231 + i * 7919).padStart(8, '0')}`,
     cliente, cor, responsavel: PESSOAS[i % 4], status: STATUS[rnd(i, 5)], prioridade: PRIORIDADE[i % 5 === 0 ? 1 : 0], urgente: i % 6 === 0,
-    armazem: i % 2 ? 'Santos Brasil' : 'Porto Itapoá', historico: ['Pasta criada automaticamente (ibroker)', `Responsável: ${PESSOAS[i % 4]}`] };
+    armazem: i % 2 ? 'Filial Sul' : 'Matriz', historico: ['Pasta criada automaticamente (ERP)', `Responsável: ${PESSOAS[i % 4]}`] };
 });
 // layout inicial da Mesa: dois grupos padrão (como PRÉ ALERT / DATA CHEGADA, semeados pelo backend), pilhas e pastas soltas
-const grupos = [{ id: 'g1', nome: 'PRÉ ALERT', x: 24, y: 24, w: 420, h: 410 }, { id: 'g2', nome: 'DATA CHEGADA', x: 468, y: 24, w: 420, h: 410 }];
+const grupos = [{ id: 'g1', nome: 'ENTRADA', x: 24, y: 24, w: 420, h: 410 }, { id: 'g2', nome: 'PRAZO', x: 468, y: 24, w: 420, h: 410 }];
 const pilhas = [
   { id: 'k1', nome: 'Aguardando docs', x: 44, y: 100, aberta: true, membros: ['p0', 'p1', 'p2', 'p3'] },
   { id: 'k2', nome: 'Conferência', x: 244, y: 100, aberta: false, membros: ['p4', 'p5', 'p6'] },
@@ -247,12 +247,12 @@ const pilhas = [
 ];
 const soltas = { p12: [930, 60], p13: [960, 190], p14: [1110, 110], p15: [920, 330] };
 
-// Mesa Marítima: etapas na ordem e numeração da tela real
-const ETAPAS = [['1.', 'AG. PRÉ-ALERTA'], ['2.', 'EMBARCADOS'], ['3.', 'AG. ATI / REDESTINAÇÃO'], ['3.1', 'FAZER DTA'],
-  ['3.2', 'AG. REMOÇÃO DTA'], ['3.3', 'CONCLUSÃO DTA'], ['4.', 'AG. DUIMP'], ['—', 'DEVOLUÇÃO CONTÊINER']];
-const maritimos = Array.from({ length: 20 }, (_, i) => {
+// Mesa de Etapas: etapas na ordem da tela real
+const ETAPAS = [['1.', 'AG. DOCUMENTOS'], ['2.', 'RECEBIDOS'], ['3.', 'EM ANÁLISE'], ['3.1', 'AJUSTES'],
+  ['3.2', 'REVISÃO'], ['3.3', 'CONFERÊNCIA'], ['4.', 'AG. APROVAÇÃO'], ['—', 'ENCERRAMENTO']];
+const fluxos = Array.from({ length: 20 }, (_, i) => {
   const [cliente, cor] = CLIENTES[i % CLIENTES.length];
-  return { id: 'm' + i, ref: `REF-${4100 + i * 13}`, cliente, cor, etapa: i % 8, chegada: `${String(1 + rnd(i, 28)).padStart(2, '0')}/12/2026`, ld: i % 2 ? 'Itajaí - SC' : 'Santos - SP' };
+  return { id: 'm' + i, ref: `REF-${4100 + i * 13}`, cliente, cor, etapa: i % 8, chegada: `${String(1 + rnd(i, 28)).padStart(2, '0')}/12/2026`, ld: i % 2 ? 'Filial Sul' : 'Matriz' };
 });
 
 // ======================= utilidades =======================
@@ -268,7 +268,7 @@ const CASCATA = 24, CAB = 34;   // PilhaMesaViewModel.CascataDy (alça 20 + gap 
 const elPasta = p => `<div class="pasta" data-id="${p.id}" tabindex="0" role="button" style="--cor:${p.cor}" aria-label="Pasta ${p.processo}, ${esc(p.cliente)}${p.urgente ? ', urgente' : ''}. Enter abre.">
   <div class="aba"><span>${p.processo}</span>${p.urgente ? '<b class="urg">⚠</b>' : ''}</div>
   <div class="corpo"><b>${esc(p.cliente)}</b><div class="det">
-    <span>DUIMP: ${p.duimp}</span><span>Ref.: ${p.ref}</span><span>Responsável: ${p.responsavel}</span><span>Armazém Desembaraço: ${p.armazem}</span>
+    <span>Protocolo: ${p.protocolo}</span><span>Ref.: ${p.ref}</span><span>Responsável: ${p.responsavel}</span><span>Unidade: ${p.armazem}</span>
     <span>${DOCS.length} documento(s)</span>
     <div class="selos"><span class="selo" style="background:${p.status[1]}">${p.status[0]}</span><span class="selo" style="background:${p.prioridade[1]}">${p.prioridade[0]}</span></div>
   </div></div></div>`;
@@ -370,7 +370,7 @@ let pulso = null;
 $('.busca').addEventListener('input', e => {
   const t = e.target.value.trim().toLowerCase();
   $$('.destaque').forEach(d => d.remove()); pulso?.kill();
-  const casa = p => t.length >= 2 && `${p.processo} ${p.ref} ${p.duimp} ${p.cliente} ${p.responsavel}`.toLowerCase().includes(t);
+  const casa = p => t.length >= 2 && `${p.processo} ${p.ref} ${p.protocolo} ${p.cliente} ${p.responsavel}`.toLowerCase().includes(t);
   const achadas = pastas.filter(casa);
   achadas.forEach(p => { pilhas.forEach(k => { if (k.membros.includes(p.id)) k.aberta = true; }); $(`.pasta[data-id="${p.id}"]`).insertAdjacentHTML('beforeend', '<div class="destaque"></div>'); });
   if (achadas.length) { layoutMesa(); pulso = gsap.fromTo('.destaque', { opacity: .15 }, { opacity: 1, duration: .5, repeat: -1, yoyo: true }); }
@@ -379,59 +379,59 @@ $('.busca').addEventListener('input', e => {
 
 // ======================= Lista =======================
 function desenharLista(t = '') {
-  const linhas = pastas.filter(p => !t || `${p.processo} ${p.ref} ${p.duimp} ${p.cliente} ${p.responsavel}`.toLowerCase().includes(t));
-  $('#tabela').innerHTML = `<table><thead><tr><th>Processo</th><th>DUIMP</th><th>Cliente</th><th>Responsável</th><th>Status</th><th>Prioridade</th><th>Urgente</th></tr></thead><tbody>
-    ${linhas.map(p => `<tr data-id="${p.id}" tabindex="0"><td>${p.processo}</td><td>${p.duimp}</td><td>${esc(p.cliente)}</td><td>${p.responsavel}</td>
+  const linhas = pastas.filter(p => !t || `${p.processo} ${p.ref} ${p.protocolo} ${p.cliente} ${p.responsavel}`.toLowerCase().includes(t));
+  $('#tabela').innerHTML = `<table><thead><tr><th>Processo</th><th>Protocolo</th><th>Cliente</th><th>Responsável</th><th>Status</th><th>Prioridade</th><th>Urgente</th></tr></thead><tbody>
+    ${linhas.map(p => `<tr data-id="${p.id}" tabindex="0"><td>${p.processo}</td><td>${p.protocolo}</td><td>${esc(p.cliente)}</td><td>${p.responsavel}</td>
     <td><span class="selo" style="background:${p.status[1]}">${p.status[0]}</span></td><td>${p.prioridade[0]}</td><td>${p.urgente ? '⚠ sim' : ''}</td></tr>`).join('')}</tbody></table>`;
 }
 $('#tabela').addEventListener('dblclick', e => { const tr = e.target.closest('tr[data-id]'); if (tr) abrir(porId(tr.dataset.id), tr); });
 $('#tabela').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; $$('#tabela tr').forEach(r => r.removeAttribute('aria-selected')); tr.setAttribute('aria-selected', 'true'); });
 $('#tabela').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && e.key === 'Enter') abrir(porId(tr.dataset.id), tr); });
 
-// ======================= Mesa Marítima =======================
+// ======================= Mesa de Etapas =======================
 const GW = 330, GH = 470, GAP = 24, SLOT = 84, BW = 24 * 2 + 4 * GW + 3 * GAP, BH = 24 * 2 + 2 * GH + GAP;
 const posGrupo = k => [24 + (k % 4) * (GW + GAP), 24 + Math.floor(k / 4) * (GH + GAP)];
-function montarMaritimo() {
-  $('#canvas-marit').innerHTML = ETAPAS.map(([n, nome], k) => `<div class="grupo" data-etapa="${k}" style="width:${GW}px;height:${GH}px"><div class="grupo-cab"><span class="num">${n}</span><b>${nome}</b>
+function montarFluxo() {
+  $('#canvas-fluxo').innerHTML = ETAPAS.map(([n, nome], k) => `<div class="grupo" data-etapa="${k}" style="width:${GW}px;height:${GH}px"><div class="grupo-cab"><span class="num">${n}</span><b>${nome}</b>
     <span class="conta"><i>—</i> 📚 0 pilha(s) <i>|</i> 📄 <span data-nq></span> processo(s)</span></div><span class="alca">⇲</span></div>`).join('')
-    + maritimos.map(m => `<div class="pasta maritima" data-mid="${m.id}" style="--cor:${m.cor}"><div class="aba"><span>${m.ref} ${esc(m.cliente)}</span><small>Dt Chgd: ${m.chegada}  LD: ${m.ld}</small></div><div class="corpo"><b>${esc(m.cliente)}</b></div></div>`).join('');
+    + fluxos.map(m => `<div class="pasta fluxo" data-mid="${m.id}" style="--cor:${m.cor}"><div class="aba"><span>${m.ref} ${esc(m.cliente)}</span><small>Prazo: ${m.chegada} · ${m.ld}</small></div><div class="corpo"><b>${esc(m.cliente)}</b></div></div>`).join('');
   ETAPAS.forEach((_, k) => { const [x, y] = posGrupo(k); gsap.set(`[data-etapa="${k}"]`, { x, y }); });
-  $('#qtd-marit').textContent = maritimos.length;
-  $('#pagamentos').innerHTML = `<h3>💳 Pagamentos <span>▸</span></h3>` + [['⚓ Pagamento Marinha Mercante', [0, 5]], ['🏬 Aguardando Pagamento de Armazenagem', [1, 6, 9]], ['🧹 Limpeza de Contêiner', [3, 7]], ['⏳ Demurrage', [6, 11]]]
-    .map(([t, ids]) => `<h4>${t}</h4>` + ids.map(i => `<div class="pag">${maritimos[i].ref} ${esc(maritimos[i].cliente)} (${maritimos[i].chegada})<small>${ETAPAS[maritimos[i].etapa][1]}</small></div>`).join('')).join('');
-  layoutMaritimo(false);
+  $('#qtd-fluxo').textContent = fluxos.length;
+  $('#pagamentos').innerHTML = `<h3>💳 Pagamentos <span>▸</span></h3>` + [['🧾 Pagamento de Taxas', [0, 5]], ['🏬 Aguardando Pagamento de Fornecedor', [1, 6, 9]], ['↩️ Reembolso', [3, 7]], ['⏳ Multa por Atraso', [6, 11]]]
+    .map(([t, ids]) => `<h4>${t}</h4>` + ids.map(i => `<div class="pag">${fluxos[i].ref} ${esc(fluxos[i].cliente)} (${fluxos[i].chegada})<small>${ETAPAS[fluxos[i].etapa][1]}</small></div>`).join('')).join('');
+  layoutFluxo(false);
 }
-function layoutMaritimo(animar = true) {
+function layoutFluxo(animar = true) {
   ETAPAS.forEach((_, k) => {
-    const [gx, gy] = posGrupo(k), membros = maritimos.filter(m => m.etapa === k);
+    const [gx, gy] = posGrupo(k), membros = fluxos.filter(m => m.etapa === k);
     $(`[data-etapa="${k}"] [data-nq]`).textContent = membros.length;
     membros.forEach((m, i) => { const el = $(`[data-mid="${m.id}"]`), v = { x: gx + 16, y: gy + 66 + i * SLOT }; animar ? gsap.to(el, { ...v, duration: .9 * D, ease: 'power2.inOut' }) : gsap.set(el, v); });
   });
 }
 // "Ajustar à tela": escala o board inteiro pra caber; o wrapper tem o tamanho escalado pra rolagem certa
 function ajustar() {
-  const ligado = $('#ajustar').getAttribute('aria-pressed') === 'true', c = $('#canvas-marit'), area = c.parentElement;
+  const ligado = $('#ajustar').getAttribute('aria-pressed') === 'true', c = $('#canvas-fluxo'), area = c.parentElement;
   const s = ligado ? Math.max(.35, Math.min(1, (area.clientWidth - 4) / BW, (area.clientHeight - 4) / BH)) : 1;
   gsap.set(c, { width: BW, height: BH, scale: s, transformOrigin: '0 0' });
 }
 $('#ajustar').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); ajustar(); });
 addEventListener('resize', ajustar);
-// ponytail: setInterval simula o push do SignalR (na app real o hub avisa quando um evento do ibroker muda a etapa)
+// ponytail: setInterval simula o push do SignalR (na app real o hub avisa quando um evento do ERP muda a etapa)
 setInterval(() => {
-  if ($('#maritimo').hidden || document.hidden) return;
-  const cands = maritimos.filter(m => m.etapa < 7 && maritimos.filter(o => o.etapa === m.etapa + 1).length < 5);
+  if ($('#fluxo').hidden || document.hidden) return;
+  const cands = fluxos.filter(m => m.etapa < 7 && fluxos.filter(o => o.etapa === m.etapa + 1).length < 5);
   const m = cands[Math.floor(Math.random() * cands.length)]; if (!m) return;
-  m.etapa++; layoutMaritimo();
+  m.etapa++; layoutFluxo();
   const el = $(`[data-mid="${m.id}"]`); gsap.set(el, { zIndex: 50 });
   gsap.fromTo($('.corpo', el), { boxShadow: '0 0 0 3px gold' }, { boxShadow: '0 0 0 0px gold', duration: 2.5 * D, delay: .9 * D });
-  avisar(`⚡ ${m.ref} → ${ETAPAS[m.etapa][1]} · evento do ibroker, atualizado em tempo real`);
+  avisar(`⚡ ${m.ref} → ${ETAPAS[m.etapa][1]} · evento do ERP, atualizado em tempo real`);
 }, 4000);
 
 // ======================= Pasta aberta =======================
 let atual = null, pagina = 0, zoom = 1, giro = 0, abertura = null, origemFoco = null;
 function abrir(p, de) {
   atual = p; pagina = 0; zoom = 1; giro = 0; origemFoco = de; $('#zoom').textContent = '100%';
-  $('.cab-aberta').innerHTML = `<button data-fechar>← Voltar</button><div class="id"><b>DUIMP ${p.duimp}</b><small>Processo ${p.processo} · ${p.ref}</small></div>
+  $('.cab-aberta').innerHTML = `<button data-fechar>← Voltar</button><div class="id"><b>Protocolo ${p.protocolo}</b><small>Processo ${p.processo} · ${p.ref}</small></div>
     <span>${esc(p.cliente)}</span><span>${p.responsavel}</span><span>${p.status[0]}</span><span>${p.prioridade[0]}</span><span>Registro previsto em 2 dias</span>`;
   modo('folhear', false); aba('docs', false);
   const ov = $('.aberta'), s = de.getBoundingClientRect(), r = $('main').getBoundingClientRect();
@@ -468,11 +468,11 @@ function aba(a, animar = true) {
   $$('.abas [data-aba]').forEach(b => b.setAttribute('aria-pressed', b.dataset.aba === a));
   const L = {
     docs: `<h5>📄 Documentos</h5>${DOCS.map((d, i) => `<div class="item" data-pag="${i}" tabindex="0">${i + 1}. ${d}</div>`).join('')}`,
-    rede: `<h5>🗄 Documentos da Rede</h5><p style="opacity:.7;margin-bottom:8px">M:\\EXEMPLO\\${p.processo}</p>${['invoice_assinada.pdf', 'packing.xlsx', 'bl_draft.pdf', 'fotos_carga.zip'].map(f => `<div class="item">📎 ${f}</div>`).join('')}`,
-    pend: `<h5>❗ Pendências</h5><ul><li>Numerário solicitado, não recebido</li><li>Conferir LPCO antes do registro</li></ul>`,
-    coment: `<h5>💬 Comentários</h5><ul><li><b>${PESSOAS[1]}:</b> @${p.responsavel.split(' ')[0]} invoice revisada, pode seguir.</li><li><b>${p.responsavel}:</b> Obrigada! Registro amanhã.</li></ul>`,
+    rede: `<h5>🗄 Documentos da Rede</h5><p style="opacity:.7;margin-bottom:8px">M:\\EXEMPLO\\${p.processo}</p>${['contrato_assinado.pdf', 'planilha.xlsx', 'proposta.pdf', 'anexos.zip'].map(f => `<div class="item">📎 ${f}</div>`).join('')}`,
+    pend: `<h5>❗ Pendências</h5><ul><li>Pagamento solicitado, não recebido</li><li>Conferir a licença antes da aprovação</li></ul>`,
+    coment: `<h5>💬 Comentários</h5><ul><li><b>${PESSOAS[1]}:</b> @${p.responsavel.split(' ')[0]} contrato revisado, pode seguir.</li><li><b>${p.responsavel}:</b> Obrigada! Registro amanhã.</li></ul>`,
     hist: `<h5>🕓 Histórico</h5><ul>${p.historico.slice().reverse().map(h => `<li>${esc(h)}</li>`).join('')}</ul>`,
-    email: `<h5>✉ E-mails</h5><ul><li>Enviado: “${p.processo} · Previsão de registro” para o cliente</li><li>Rascunho: pedido de numerário</li></ul>`,
+    email: `<h5>✉ E-mails</h5><ul><li>Enviado: “${p.processo} · Previsão de registro” para o cliente</li><li>Rascunho: pedido de pagamento</li></ul>`,
     metr: `<h5>📊 Métricas</h5><ul><li>Dias na mesa: 6</li><li>Tempo até o registro: 4 dias</li><li>Documentos: ${DOCS.length}</li></ul>`,
   };
   $('.lateral').innerHTML = L[a];
@@ -499,7 +499,7 @@ document.addEventListener('keydown', e => {
 function mostrar(id) {
   $$('.nav [data-tela]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tela === id));
   $$('main > .tela').forEach(t => t.hidden = t.id !== id);
-  if (id === 'maritimo') { ajustar(); gsap.fromTo('#canvas-marit .grupo, #canvas-marit .pasta', { autoAlpha: 0 }, { autoAlpha: 1, stagger: .015, duration: .3 * D }); }
+  if (id === 'fluxo') { ajustar(); gsap.fromTo('#canvas-fluxo .grupo, #canvas-fluxo .pasta', { autoAlpha: 0 }, { autoAlpha: 1, stagger: .015, duration: .3 * D }); }
   if (id === 'lista') gsap.fromTo('#tabela tbody tr', { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, stagger: .02, duration: .25 * D });
 }
 $('.nav').addEventListener('click', e => { const b = e.target.closest('[data-tela]'); if (b) mostrar(b.dataset.tela); });
@@ -514,7 +514,7 @@ $('#tema').addEventListener('click', e => {
   r.dataset.tema = escuro ? 'escuro' : ''; e.currentTarget.textContent = escuro ? '☀️ Claro' : '🌙 Noturno';
 });
 
-montarMesa(); montarMaritimo(); desenharLista();
+montarMesa(); montarFluxo(); desenharLista();
 gsap.set('.aberta', { autoAlpha: 0 });
 // entrada: grupos e pilhas aparecem, as pastas assentam na mesa (só a aba/corpo animam, pra não brigar com o x/y do layout)
 gsap.from('#canvas-mesa .grupo, #canvas-mesa .pilha-cab', { autoAlpha: 0, stagger: .06, duration: .4 * D });
