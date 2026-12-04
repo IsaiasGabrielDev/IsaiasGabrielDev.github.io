@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesa Digital · demo</title>
+<meta name="robots" content="noindex">   <!-- demo com dados fictícios: abre só dentro do portfólio -->
 <link rel="icon" href="data:,">
 <!-- Réplica web da Mesa Digital (Avalonia) para o portfólio. Dados 100% fictícios, sem rede.
      Cores, tamanhos e textos espelham src/MesaDigital.Desktop (Themes/Light|Dark.axaml, Controls/*). -->
@@ -27,6 +28,7 @@ button { cursor: pointer; font-size: 12px; min-height: 28px; padding: 4px 10px; 
 button:hover { background: var(--acento-hover); color: #fff }
 button[aria-pressed="true"] { background: var(--acento-press); color: #fff; box-shadow: inset 0 0 0 1px #fff4 }
 button:disabled { opacity: .5; cursor: default }
+input::placeholder { color: #6B6B6B } :root[data-tema="escuro"] input::placeholder { color: #9A9A9A }
 input { font-size: 13px; min-height: 30px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--input); background: var(--sup); color: var(--texto) }
 input:focus { outline: none; border-color: var(--acento) }
 :focus-visible { outline: 2px solid #FFC400; outline-offset: 1px }
@@ -55,7 +57,7 @@ main { flex: 1; min-height: 0; position: relative }
 .grupo-cab::after { content: ""; position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; background: var(--acento); opacity: .18; border-radius: 0 0 9px 0 }
 .num { flex: none; width: 30px; height: 30px; border-radius: 7px; background: var(--acento); color: #fff; font-weight: 700; font-size: 11.5px; display: grid; place-items: center }
 .grupo-cab b { color: var(--acento); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } :root[data-tema="escuro"] .grupo-cab b { color: #E8E0D8 }
-.conta { font-size: 10.5px; opacity: .75; white-space: nowrap } .conta i { font-style: normal; opacity: .45 }
+.conta { font-size: 12px; opacity: .75; white-space: nowrap } .conta i { font-style: normal; opacity: .45 }
 .alca { position: absolute; right: 3px; bottom: 1px; opacity: .55; font-size: 14px }
 
 /* ---------- pilha (PilhaMesaControl) ---------- */
@@ -65,7 +67,7 @@ main { flex: 1; min-height: 0; position: relative }
 .pilha-cab { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--sup); color: var(--texto); border: 1.5px solid var(--acento); border-radius: 8px; min-height: 0; font-size: 12px }
 .pilha-cab:hover { background: var(--sup); color: var(--texto) }
 .pilha-cab b { font-weight: 600; flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.pilha-cab small { font-size: 10px; opacity: .7; white-space: nowrap } .pilha-cab .seta { font-size: 18px; font-weight: 700 }
+.pilha-cab small { font-size: 11px; opacity: .7; white-space: nowrap } .pilha-cab .seta { font-size: 18px; font-weight: 700 }
 
 /* ---------- pasta (PastaCardControl) ---------- */
 .pasta { position: absolute; left: 0; top: 0; width: 150px; cursor: grab; touch-action: none; user-select: none; outline-offset: 2px }
@@ -74,24 +76,25 @@ main { flex: 1; min-height: 0; position: relative }
 .aba span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .corpo { height: 32px; padding: 7px 12px; background: var(--sup); border: 1.5px solid var(--cor); border-radius: 0 7px 7px 7px; overflow: hidden }
 .corpo > b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.det { margin-top: 6px; display: grid; gap: 2px; font-size: 10px } .det span { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.det { margin-top: 6px; display: grid; gap: 2px; font-size: 11px } .det span { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .selos { display: flex; justify-content: space-between; margin-top: 4px }
-.selo { color: #fff; font-size: 10px; padding: 1px 7px; border-radius: 9px }
-.fluxo .aba { width: 190px; height: 40px; flex-direction: column; gap: 1px } .fluxo .aba small { font-size: 9px; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.fluxo { width: 210px }
+.selo { color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 9px }
+.fluxo .aba { width: 190px; height: 40px; flex-direction: column; gap: 1px } .fluxo .aba small { font-size: 11px; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pasta.fluxo { width: 210px }
 .destaque { position: absolute; inset: -3px; border: 3px solid gold; border-radius: 7px; pointer-events: none }
 
 /* ---------- atalhos ---------- */
 .atalhos { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 12px; z-index: 5 }
-.atalho { width: 82px; display: grid; justify-items: center; gap: 4px; padding: 8px; border-radius: 8px; background: var(--sup); color: var(--texto); border: 1px solid var(--borda); font-size: 10px }
+@media (max-width: 700px) { .aviso { bottom: 112px } }   /* no celular os atalhos ocupam a base: o aviso sobe */
+.atalho { width: 82px; display: grid; justify-items: center; gap: 4px; padding: 8px; border-radius: 8px; background: var(--sup); color: var(--texto); border: 1px solid var(--borda); font-size: 11px }
 .atalho:hover { background: var(--hover); color: var(--texto) } .atalho span { font-size: 22px }
 
 /* ---------- marítima ---------- */
 .fluxo { display: flex; flex: 1; min-height: 0 }
 .pagamentos { width: 260px; flex: none; background: var(--sup); border-left: 1px solid var(--borda); overflow: auto }
 .pagamentos h3 { background: var(--acento); color: #fff; font-size: 12px; padding: 12px; display: flex; justify-content: space-between }
-.pagamentos h4 { font-size: 10px; margin: 14px 10px 8px; display: inline-block; padding: 3px 8px; border-radius: 4px; background: var(--bg) }
-.pag { margin: 0 10px 6px; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 6px; background: var(--bg); font-size: 11px; font-weight: 600 } .pag small { display: block; font-weight: 400; opacity: .7; font-size: 9px }
+.pagamentos h4 { font-size: 11px; margin: 14px 10px 8px; display: inline-block; padding: 3px 8px; border-radius: 4px; background: var(--bg) }
+.pag { margin: 0 10px 6px; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 6px; background: var(--bg); font-size: 11px; font-weight: 600 } .pag small { display: block; font-weight: 400; opacity: .7; font-size: 11px }
 
 /* ---------- lista (ListaPastasView) ---------- */
 .tabela { flex: 1; overflow: auto; background: var(--grid) }
@@ -220,15 +223,15 @@ tbody tr { cursor: pointer } tbody tr:hover { background: var(--hover) } tbody t
   </section>
   <div class="aviso" role="status" aria-live="polite"></div>
 </main>
-<script src="/projetos/sitejmoraes/lib/gsap/gsap.min.js"></script>
+<script src="gsap.min.js"></script>
 <script>
 // ======================= dados fictícios =======================
 // Cor por cliente: mesma ideia do PastaCardViewModel.CorHexPorCliente (pasta física colorida); cinza = sem cor definida.
-const CLIENTES = [['Empresa Exemplo', '#1E88E5'], ['Comercial Demo S.A.', '#43A047'], ['Distribuidora Modelo', '#757575'],
-  ['Laboratório Fictício', '#EC407A'], ['Hospitalar Alfa', '#F9A825'], ['Cliente Teste Ltda', '#757575']];
+const CLIENTES = [['Empresa Exemplo', '#1565C0'], ['Comercial Demo S.A.', '#2E7D32'], ['Distribuidora Modelo', '#757575'],
+  ['Laboratório Fictício', '#C2185B'], ['Hospitalar Alfa', '#9A6200'], ['Cliente Teste Ltda', '#757575']];
 const PESSOAS = ['Ana Souza', 'Bruno Lima', 'Carla Dias', 'Diego Reis'];
-const STATUS = [['Em andamento', '#0288D1'], ['Aguardando documento', '#F9A825'], ['Aguardando cliente', '#EF6C00'], ['Em execução', '#6A1B9A'], ['Concluído', '#2E7D32']];
-const PRIORIDADE = [['Normal', '#546E7A'], ['Alta', '#EF6C00']];
+const STATUS = [['Em andamento', '#0277BD'], ['Aguardando documento', '#9A6200'], ['Aguardando cliente', '#BF4E00'], ['Em execução', '#6A1B9A'], ['Concluído', '#2E7D32']];
+const PRIORIDADE = [['Normal', '#546E7A'], ['Alta', '#BF4E00']];
 const DOCS = ['Contrato', 'Proposta comercial', 'Ordem de serviço', 'Nota fiscal', 'Comprovante de pagamento', 'Licença'];
 const rnd = (i, n) => (i * 7919 + 13) % n;
 const pastas = Array.from({ length: 16 }, (_, i) => {
